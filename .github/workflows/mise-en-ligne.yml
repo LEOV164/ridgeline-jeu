@@ -1,0 +1,22 @@
+# L'installateur arrive en morceaux sur la branche « envoi » ; il est reconstitué, vérifié, mis en ligne, puis la branche est effacée.
+name: Mise en ligne
+on:
+  push:
+    branches: [envoi]
+permissions:
+  contents: write
+concurrency: mise-en-ligne
+jobs:
+  mettre-en-ligne:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -eu; cat morceaux/* > Ridgeline-Setup.exe
+          V=$(jq -r .version version.json); echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          echo "$(jq -r .sha256 version.json)  Ridgeline-Setup.exe" | sha256sum -c -
+          test "$(stat -c %s Ridgeline-Setup.exe)" = "$(jq -r .taille version.json)"
+          # le brouillon ne devient public qu'une fois les deux fichiers en place
+          gh release create "v$V" Ridgeline-Setup.exe version.json --target main --title "Ridgeline $V" --notes "$(cat notes.md)" --latest
+          git push origin --delete envoi
