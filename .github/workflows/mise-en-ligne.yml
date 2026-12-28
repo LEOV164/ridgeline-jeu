@@ -13,10 +13,12 @@ jobs:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          set -eu; cat morceaux/* > Ridgeline-Setup.exe
+          set -eu; cat morceaux/* > Tonnerval-Setup.exe
           V=$(jq -r .version version.json); echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
-          echo "$(jq -r .sha256 version.json)  Ridgeline-Setup.exe" | sha256sum -c -
-          test "$(stat -c %s Ridgeline-Setup.exe)" = "$(jq -r .taille version.json)"
-          # le brouillon ne devient public qu'une fois les deux fichiers en place
-          gh release create "v$V" Ridgeline-Setup.exe version.json --target main --title "Ridgeline $V" --notes "$(cat notes.md)" --latest
+          echo "$(jq -r .sha256 version.json)  Tonnerval-Setup.exe" | sha256sum -c -
+          test "$(stat -c %s Tonnerval-Setup.exe)" = "$(jq -r .taille version.json)"
+          # jusqu'à la 1.6.2, le jeu s'appelait Ridgeline : les jeux déjà installés et l'ancien lien demandent encore ce nom de fichier
+          cp Tonnerval-Setup.exe Ridgeline-Setup.exe
+          # le brouillon ne devient public qu'une fois les fichiers en place
+          gh release create "v$V" Tonnerval-Setup.exe Ridgeline-Setup.exe version.json --target main --title "Tonnerval $V" --notes "$(cat notes.md)" --latest
           git push origin --delete envoi
