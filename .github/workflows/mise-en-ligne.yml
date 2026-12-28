@@ -19,6 +19,13 @@ jobs:
           test "$(stat -c %s Tonnerval-Setup.exe)" = "$(jq -r .taille version.json)"
           # jusqu'à la 1.6.2, le jeu s'appelait Ridgeline : les jeux déjà installés et l'ancien lien demandent encore ce nom de fichier
           cp Tonnerval-Setup.exe Ridgeline-Setup.exe
-          # le brouillon ne devient public qu'une fois les fichiers en place
-          gh release create "v$V" Tonnerval-Setup.exe Ridgeline-Setup.exe version.json --target main --title "Tonnerval $V" --notes "$(cat notes.md)" --latest
+          if gh release view "v$V" >/dev/null 2>&1; then
+            # version déjà en ligne : on ajoute les fichiers qui manquent, sans toucher aux autres, et seulement si c'est exactement la même
+            gh release download "v$V" -p version.json -O en-ligne.json; cmp en-ligne.json version.json
+            for f in Tonnerval-Setup.exe Ridgeline-Setup.exe; do gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx "$f" || gh release upload "v$V" "$f"; done
+            gh release edit "v$V" --title "Tonnerval $V" --notes "$(cat notes.md)"
+          else
+            # le brouillon ne devient public qu'une fois les fichiers en place
+            gh release create "v$V" Tonnerval-Setup.exe Ridgeline-Setup.exe version.json --target main --title "Tonnerval $V" --notes "$(cat notes.md)" --latest
+          fi
           git push origin --delete envoi
